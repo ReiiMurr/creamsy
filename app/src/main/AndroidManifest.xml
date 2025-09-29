@@ -4,6 +4,7 @@
 
     <!-- Tambahkan permission ini jika target SDK < 30 -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -14,12 +15,20 @@
         android:theme="@style/Theme.Creamsy">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".MainActivitySupabase"
+            android:exported="false" />
+
+        <activity
+            android:name=".LoginActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <activity
+            android:name=".TestSupabaseConnection"
+            android:exported="true">
         </activity>
 
         <activity
@@ -36,7 +45,8 @@
 
         <activity
             android:name=".EditProductActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:configChanges="uiMode|orientation|screenSize|keyboardHidden" />
 
     </application>
 

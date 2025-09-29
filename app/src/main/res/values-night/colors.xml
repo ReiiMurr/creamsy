@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Colors for Dark Theme -->
+    <color name="primary">#FF8A65</color>
+    <color name="primary_dark">#FF7043</color>
+    <color name="primary_light">#FFAB91</color>
+    
+    <!-- Secondary Colors -->
+    <color name="secondary">#80CBC4</color>
+    <color name="secondary_dark">#4DB6AC</color>
+    
+    <!-- Background Colors for Dark Theme -->
+    <color name="background_light">#121212</color>
+    <color name="background_white">#1E1E1E</color>
+    <color name="surface">#1E1E1E</color>
+    
+    <!-- Text Colors for Dark Theme -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#B0BEC5</color>
+    <color name="text_hint">#78909C</color>
+    
+    <!-- Status Colors -->
+    <color name="success">#66BB6A</color>
+    <color name="warning">#FFB74D</color>
+    <color name="error">#EF5350</color>
+    
+    <!-- Card Colors for Dark Theme -->
+    <color name="card_background">#2C2C2C</color>
+    <color name="card_shadow">#000000</color>
+    
+    <!-- Legacy Colors -->
+    <color name="design_default_color_primary">#FF8A65</color>
+    <color name="design_default_color_secondary">#80CBC4</color>
+    <color name="colorPrimaryDark">#FF7043</color>
+    <color name="colorAccent">#80CBC4</color>
+</resources>

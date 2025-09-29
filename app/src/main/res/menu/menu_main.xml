@@ -13,4 +13,10 @@
         android:title="Riwayat Transaksi"
         android:icon="@drawable/ic_history"
         app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_logout"
+        android:title="Logout"
+        android:icon="@drawable/ic_logout"
+        app:showAsAction="never" />
 </menu>

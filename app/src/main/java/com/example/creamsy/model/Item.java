@@ -4,6 +4,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 
 public class Item implements Parcelable {
+    private String id; // Supabase UUID
     private String name;
     private double price;
     private int stock;
@@ -23,6 +24,7 @@ public class Item implements Parcelable {
     }
 
     protected Item(Parcel in) {
+        id = in.readString();
         name = in.readString();
         price = in.readDouble();
         stock = in.readInt();
@@ -52,6 +54,8 @@ public class Item implements Parcelable {
     public void setQuantity(int quantity) { this.quantity = quantity; }
     public String getImageUri() { return imageUri; }
     public void setImageUri(String imageUri) { this.imageUri = imageUri; }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
     public double getTotalPrice() {
         return price * quantity;
@@ -68,6 +72,7 @@ public class Item implements Parcelable {
 
     @Override
     public void writeToParcel(Parcel dest, int flags) {
+        dest.writeString(id);
         dest.writeString(name);
         dest.writeDouble(price);
         dest.writeInt(stock);

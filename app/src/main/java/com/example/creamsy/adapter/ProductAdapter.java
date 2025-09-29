@@ -49,10 +49,20 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Item product = products.get(position);
 
+        Log.d(TAG, "=== BINDING PRODUCT ===");
+        Log.d(TAG, "Position: " + position);
+        Log.d(TAG, "Product name: " + product.getName());
+        Log.d(TAG, "Product price: " + product.getPrice());
+        Log.d(TAG, "Product stock: " + product.getStock());
+        Log.d(TAG, "Product imageUri: " + product.getImageUri());
+
         // Set text ke TextView
         holder.textProductName.setText(product.getName());
         holder.textProductPrice.setText("Rp " + (int) product.getPrice());
         holder.textProductStock.setText("Stok: " + product.getStock());
+
+        // Debug log for image URI
+        Log.d(TAG, "Loading image for product: " + product.getName() + ", URI: " + product.getImageUri());
 
         // Load gambar dengan Glide
         loadImage(holder.itemView.getContext(), holder.imageProduct, product.getImageUri());
@@ -93,6 +103,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
 
     @Override
     public int getItemCount() {
+        Log.d(TAG, "getItemCount called - products size: " + products.size());
         return products.size();
     }
 

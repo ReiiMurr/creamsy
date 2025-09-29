@@ -16,10 +16,13 @@
 
         <ImageView
             android:id="@+id/imageProduct"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
             android:scaleType="centerCrop"
-            android:src="@android:drawable/ic_menu_gallery"
+            android:src="@drawable/ic_menu_gallery"
+            android:background="@android:color/darker_gray"
+            android:padding="8dp"
+            android:layout_margin="4dp"
             android:contentDescription="Product Image" />
 
         <LinearLayout

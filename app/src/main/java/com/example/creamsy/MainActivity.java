@@ -1,11 +1,5 @@
 package com.example.creamsy;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
@@ -13,6 +7,14 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
+// Tambahkan import berikut untuk EditText
+import android.widget.EditText;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.creamsy.adapter.ItemAdapter;
 import com.example.creamsy.model.Item;
@@ -51,7 +53,7 @@ public class MainActivity extends AppCompatActivity {
         itemList = new ArrayList<>();
         transactionList = new ArrayList<>();
 
-        // Data awal dengan gambar kosong
+        // Data awal
         itemList.add(new Item("Vanilla", 15000, 50, ""));
         itemList.add(new Item("Chocolate", 17000, 40, ""));
         itemList.add(new Item("Strawberry", 16000, 30, ""));
@@ -60,7 +62,7 @@ public class MainActivity extends AppCompatActivity {
         recyclerView.setAdapter(new ItemAdapter(itemList, this::updateTotal));
 
         // Tombol checkout
-        findViewById(R.id.btnCheckout).setOnClickListener(v -> checkout());
+        findViewById(R.id.btnCheckout).setOnClickListener(v -> showPaymentDialog());
 
         // Tombol tambah produk (FAB)
         fabAdd.setOnClickListener(v -> {
@@ -121,54 +123,106 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void checkout() {
-        double total = 0.0;
-        StringBuilder receipt = new StringBuilder();
-
-        for (Item item : itemList) {
-            int qty = item.getQuantity();
-            if (qty > 0) {
-                if (!item.hasStock(qty)) {
-                    Toast.makeText(this, "Stok " + item.getName() + " tidak cukup!", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                receipt.append(item.getName())
-                        .append(" x").append(qty)
-                        .append(" = Rp ").append((int) item.getTotalPrice())
-                        .append("\n");
-                total += item.getTotalPrice();
-            }
-        }
+    private void showPaymentDialog() {
+        double total = calculateTotal();
 
         if (total == 0) {
             Toast.makeText(this, "Belum ada pesanan!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // Kurangi stok
+        View view = getLayoutInflater().inflate(R.layout.dialog_payment, null);
+        TextView textTotal = view.findViewById(R.id.textTotal);
+        textTotal.setText("Total: Rp " + (int) total);
+
+        // Perbaikan di sini: Pastikan EditText diimpor dengan benar
+        EditText editPayment = view.findViewById(R.id.editPayment);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Pembayaran")
+                .setView(view)
+                .setPositiveButton("Bayar", null)
+                .setNegativeButton("Batal", (d, w) -> d.dismiss())
+                .show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            // Perbaikan di sini: Pastikan getText() digunakan dengan benar
+            String paymentStr = editPayment.getText().toString().trim();
+            if (paymentStr.isEmpty()) {
+                Toast.makeText(this, "Jumlah pembayaran harus diisi!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            try {
+                double payment = Double.parseDouble(paymentStr);
+                if (payment < total) {
+                    Toast.makeText(this, "Pembayaran tidak mencukupi!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                double change = payment - total;
+
+                // Kurangi stok
+                for (Item item : itemList) {
+                    int qty = item.getQuantity();
+                    if (qty > 0) {
+                        item.setStock(item.getStock() - qty);
+                        item.setQuantity(0);
+                    }
+                }
+
+                // Tampilkan struk
+                showReceipt(total, payment, change);
+
+                // Simpan transaksi
+                transactionList.add(new Transaction(createReceiptContent(total, payment, change), total, payment, change));
+
+                dialog.dismiss();
+                updateTotal();
+                recyclerView.getAdapter().notifyDataSetChanged();
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "Jumlah pembayaran harus angka!", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private double calculateTotal() {
+        double total = 0;
+        for (Item item : itemList) {
+            total += item.getTotalPrice();
+        }
+        return total;
+    }
+
+    private String createReceiptContent(double total, double payment, double change) {
+        StringBuilder receipt = new StringBuilder();
+        receipt.append("===== CREAMSY =====\n\n");
+
         for (Item item : itemList) {
             int qty = item.getQuantity();
             if (qty > 0) {
-                item.setStock(item.getStock() - qty);
-                item.setQuantity(0);
+                receipt.append(item.getName())
+                        .append(" x").append(qty)
+                        .append(" = Rp ").append((int) item.getTotalPrice())
+                        .append("\n");
             }
         }
 
-        // Simpan transaksi
-        transactionList.add(new Transaction(receipt.toString(), total));
-
-        // Tampilkan struk
-        receipt.insert(0, "===== CREAMSY =====\n\n");
         receipt.append("\nTOTAL: Rp ").append((int) total);
+        receipt.append("\nDIBAYAR: Rp ").append((int) payment);
+        receipt.append("\nKEMBALI: Rp ").append((int) change);
         receipt.append("\n\nTerima kasih!");
 
+        return receipt.toString();
+    }
+
+    private void showReceipt(double total, double payment, double change) {
+        String receipt = createReceiptContent(total, payment, change);
+
         new AlertDialog.Builder(this)
-                .setTitle("Transaksi Berhasil")
-                .setMessage(receipt.toString())
-                .setPositiveButton("OK", (d, w) -> {
-                    updateTotal();
-                    recyclerView.getAdapter().notifyDataSetChanged();
-                })
+                .setTitle("Struk Transaksi")
+                .setMessage(receipt)
+                .setPositiveButton("OK", (d, w) -> d.dismiss())
                 .show();
     }
 

@@ -22,15 +22,15 @@
             android:id="@+id/imageProductPreview"
             android:layout_width="match_parent"
             android:layout_height="200dp"
-            android:scaleType="centerCrop"
-            android:src="@android:drawable/ic_menu_gallery"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_menu_gallery"
             android:contentDescription="Product Image Preview" />
 
         <Button
             android:id="@+id/btnSelectImage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Pilih Gambar"
+            android:text="Pilih Gambar dari Galeri"
             android:layout_marginTop="16dp"
             android:backgroundTint="@color/design_default_color_secondary" />
 

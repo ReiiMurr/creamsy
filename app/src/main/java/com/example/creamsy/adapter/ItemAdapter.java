@@ -1,14 +1,19 @@
 package com.example.creamsy.adapter;
 
 import android.content.Context;
+import androidx.appcompat.app.AlertDialog;
 import android.net.Uri;
+import android.text.InputType;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.EditText;
 import android.widget.TextView;
+import com.google.android.material.textfield.TextInputEditText;
+import android.widget.Button;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -54,24 +59,73 @@ public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.ViewHolder> {
         // Load gambar dengan Glide
         loadImage(holder.itemView.getContext(), holder.imageProduct, item.getImageUri());
 
-        holder.btnPlus.setOnClickListener(v -> {
-            if (item.getQuantity() < item.getStock()) {
-                item.setQuantity(item.getQuantity() + 1);
-                holder.textQuantity.setText(String.valueOf(item.getQuantity()));
-                onUpdateTotal.run();
-            } else {
-                Toast.makeText(v.getContext(), "Stok tidak cukup!", Toast.LENGTH_SHORT).show();
-            }
-        });
+        // Add null checks for button click listeners
+        if (holder.btnPlus != null) {
+            holder.btnPlus.setOnClickListener(v -> {
+                if (item.getQuantity() < item.getStock()) {
+                    item.setQuantity(item.getQuantity() + 1);
+                    holder.textQuantity.setText(String.valueOf(item.getQuantity()));
+                    onUpdateTotal.run();
+                } else {
+                    Toast.makeText(v.getContext(), "Stok tidak cukup!", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
 
-        holder.btnMinus.setOnClickListener(v -> {
-            int qty = item.getQuantity();
-            if (qty > 0) {
-                item.setQuantity(qty - 1);
-                holder.textQuantity.setText(String.valueOf(item.getQuantity()));
-                onUpdateTotal.run();
+        if (holder.btnMinus != null) {
+            holder.btnMinus.setOnClickListener(v -> {
+                int qty = item.getQuantity();
+                if (qty > 0) {
+                    item.setQuantity(qty - 1);
+                    holder.textQuantity.setText(String.valueOf(item.getQuantity()));
+                    onUpdateTotal.run();
+                }
+            });
+        }
+
+        // React to manual input in quantity EditText (validate 0..stock)
+        if (holder.textQuantity instanceof EditText) {
+            EditText qtyEdit = (EditText) holder.textQuantity;
+            // Prevent multiple watchers: remove previous if stored in tag
+            Object tag = qtyEdit.getTag(R.id.textQuantity);
+            if (tag instanceof android.text.TextWatcher) {
+                qtyEdit.removeTextChangedListener((android.text.TextWatcher) tag);
             }
-        });
+            android.text.TextWatcher watcher = new android.text.TextWatcher() {
+                boolean internalChange = false;
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override public void afterTextChanged(android.text.Editable s) {
+                    if (internalChange) return;
+                    int adapterPos = holder.getAdapterPosition();
+                    if (adapterPos == RecyclerView.NO_POSITION) return;
+                    String val = s.toString().trim();
+                    int q = 0;
+                    if (!val.isEmpty()) {
+                        try { q = Integer.parseInt(val); } catch (NumberFormatException ignored) { q = 0; }
+                    }
+                    if (q < 0) q = 0;
+                    if (q > item.getStock()) {
+                        q = item.getStock();
+                        Toast.makeText(qtyEdit.getContext(), "Stok tidak cukup!", Toast.LENGTH_SHORT).show();
+                    }
+                    if (q != item.getQuantity()) {
+                        item.setQuantity(q);
+                        onUpdateTotal.run();
+                    }
+                    // Normalize text if needed
+                    String normalized = String.valueOf(q);
+                    if (!normalized.equals(val)) {
+                        internalChange = true;
+                        qtyEdit.setText(normalized);
+                        qtyEdit.setSelection(normalized.length());
+                        internalChange = false;
+                    }
+                }
+            };
+            qtyEdit.addTextChangedListener(watcher);
+            qtyEdit.setTag(R.id.textQuantity, watcher);
+        }
     }
 
     private void loadImage(Context context, ImageView imageView, String imageUriStr) {
@@ -104,7 +158,7 @@ public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.ViewHolder> {
     public static class ViewHolder extends RecyclerView.ViewHolder {
         ImageView imageProduct;
         TextView textName, textPrice, textQuantity, textStock;
-        ImageButton btnPlus, btnMinus;
+        View btnPlus, btnMinus; // Changed to View for compatibility
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -112,9 +166,20 @@ public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.ViewHolder> {
             textName = itemView.findViewById(R.id.textName);
             textPrice = itemView.findViewById(R.id.textPrice);
             textStock = itemView.findViewById(R.id.textStock);
-            textQuantity = itemView.findViewById(R.id.textQuantity);
+            // Handle both TextView and TextInputEditText for quantity
+            View quantityView = itemView.findViewById(R.id.textQuantity);
+            if (quantityView instanceof TextInputEditText) {
+                textQuantity = (TextInputEditText) quantityView;
+            } else {
+                textQuantity = (TextView) quantityView;
+            }
+            // Use View instead of MaterialButton for compatibility
             btnPlus = itemView.findViewById(R.id.btnPlus);
             btnMinus = itemView.findViewById(R.id.btnMinus);
+            
+            // Debug logging
+            Log.d("ItemAdapter", "btnPlus found: " + (btnPlus != null));
+            Log.d("ItemAdapter", "btnMinus found: " + (btnMinus != null));
         }
     }
 }
