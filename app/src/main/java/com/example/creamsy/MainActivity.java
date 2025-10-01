@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.creamsy.adapter.ItemAdapter;
+import com.example.creamsy.adapter.CartAdapter;
 import com.example.creamsy.model.Item;
 import com.example.creamsy.model.Transaction;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -33,8 +34,13 @@ public class MainActivity extends AppCompatActivity {
     private List<Item> itemList;
     private List<Transaction> transactionList;
     private RecyclerView recyclerView;
-    private TextView totalText;
+    private RecyclerView recyclerCart;
+    private TextView textCartCount;
+    private TextView textSelectedNames;
+    private TextView textCartSummary;
     private FloatingActionButton fabAdd;
+    private List<Item> cartList;
+    private CartAdapter cartAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,10 +53,14 @@ public class MainActivity extends AppCompatActivity {
         getSupportActionBar().setTitle(""); // Kosongkan judul karena sudah ada di Toolbar
 
         recyclerView = findViewById(R.id.recyclerView);
-        totalText = findViewById(R.id.totalText);
+        recyclerCart = findViewById(R.id.recyclerCart);
+        textCartCount = findViewById(R.id.textCartCount);
+        textSelectedNames = findViewById(R.id.textSelectedNames);
+        textCartSummary = findViewById(R.id.textCartSummary);
         fabAdd = findViewById(R.id.fabAdd);
 
         itemList = new ArrayList<>();
+        cartList = new ArrayList<>();
         transactionList = new ArrayList<>();
 
         // Data awal
@@ -61,6 +71,11 @@ public class MainActivity extends AppCompatActivity {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(new ItemAdapter(itemList, this::updateTotal));
 
+        // Setup Cart Recycler
+        recyclerCart.setLayoutManager(new LinearLayoutManager(this));
+        cartAdapter = new CartAdapter(cartList);
+        recyclerCart.setAdapter(cartAdapter);
+
         // Tombol checkout
         findViewById(R.id.btnCheckout).setOnClickListener(v -> showPaymentDialog());
 
@@ -69,6 +84,8 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(this, AddProductActivity.class);
             startActivityForResult(intent, REQUEST_ADD_PRODUCT);
         });
+        // Initialize totals and cart view
+        updateTotal();
     }
 
     @Override
@@ -228,10 +245,35 @@ public class MainActivity extends AppCompatActivity {
 
     public void updateTotal() {
         double total = 0;
-        for (Item item : itemList) {
+        int totalUnits = 0;
+        cartList.clear();
+        StringBuilder names = new StringBuilder();
+        for (int i = 0; i < itemList.size(); i++) {
+            Item item = itemList.get(i);
             total += item.getTotalPrice();
+            if (item.getQuantity() > 0) {
+                cartList.add(item);
+                totalUnits += item.getQuantity();
+                if (names.length() > 0) names.append(", ");
+                names.append(item.getName()).append(" ").append(item.getQuantity()).append("x");
+            }
         }
-        totalText.setText("Total: Rp " + (int) total);
+        // Header total removed; total is displayed in textCartSummary
+        if (textCartCount != null) {
+            textCartCount.setText(totalUnits + " produk");
+        }
+        if (textSelectedNames != null) {
+            textSelectedNames.setText(names.length() > 0 ? names.toString() : "(Belum ada pilihan)");
+        }
+        if (textCartSummary != null) {
+            textCartSummary.setText("Total: Rp " + (int) total);
+        }
+        if (cartAdapter != null) {
+            cartAdapter.notifyDataSetChanged();
+        }
+        if (recyclerCart != null) {
+            recyclerCart.setVisibility(cartList.isEmpty() ? View.GONE : View.VISIBLE);
+        }
     }
 
     public List<Transaction> getTransactionList() {
